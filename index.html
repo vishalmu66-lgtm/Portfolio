@@ -64,9 +64,29 @@ async function openDoc(key,el,isDemo=false){
  }
 }
 function closeDoc(){++openSequence;reader.classList.remove('open');frame.removeAttribute('srcdoc');document.body.style.overflow='';if(trigger)trigger.focus();}
-document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openDoc(b.dataset.open,b)));
-document.querySelectorAll('[data-upgrade]').forEach(b=>b.addEventListener('click',()=>openDoc(b.dataset.upgrade,b,true)));
-close.addEventListener('click',closeDoc);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reader.classList.contains('open'))closeDoc()});
+// Shareable project routes. A copied URL opens the same reader on fresh load.
+const projectRoutes={
+ acc:{key:'acc'},campaignops:{key:'campaignops'},partnerpath:{key:'partnerpath'},portbridge:{key:'portbridge'},
+ 'campaignops-demo':{key:'demo'},'portbridge-demo':{key:'portbridge',demo:true}
+};
+function navigateProject(route,el){
+ const config=projectRoutes[route];if(!config)return;
+ if(location.hash!=='#'+route)history.pushState(null,'','#'+route);
+ openDoc(config.key,el||null,!!config.demo);
+}
+function syncProjectRoute(){
+ const route=location.hash.slice(1);
+ if(projectRoutes[route])navigateProject(route,null);
+ else if(reader.classList.contains('open'))closeDoc();
+}
+function exitProject(){closeDoc();if(projectRoutes[location.hash.slice(1)])history.pushState(null,'','#work');}
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>navigateProject(b.dataset.open,b)));
+document.querySelectorAll('[data-upgrade]').forEach(b=>b.addEventListener('click',()=>navigateProject(b.dataset.upgrade==='portbridge'?'portbridge-demo':b.dataset.upgrade,b)));
+close.addEventListener('click',exitProject);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reader.classList.contains('open'))exitProject()});
+window.addEventListener('hashchange',syncProjectRoute);
+window.addEventListener('popstate',syncProjectRoute);
+syncProjectRoute();
 })();
 </script>
 </body></html>
